@@ -15,13 +15,15 @@ from pydantic_ai.messages import FunctionToolCallEvent, FunctionToolResultEvent
 
 from utils.tools import grep, list_files, read_file
 from utils.streaming import format_tool_result
+from dotenv import load_dotenv
+
+load_dotenv()
 
 nest_asyncio.apply()
 
 # --------------------------------------------------------------
 # Step 1: Same agent as before
 # --------------------------------------------------------------
-
 agent = Agent(
     "openai:gpt-5.5",
     tools=[list_files, grep, read_file],
@@ -35,8 +37,6 @@ agent = Agent(
 # --------------------------------------------------------------
 # Step 2: Iterate over the agent's graph and print each tool call
 # --------------------------------------------------------------
-
-
 async def run_with_visible_steps(question: str, debug: bool = False) -> str:
     print(f"\nQ: {question}\n")
     print("--- agent steps ---")
@@ -62,12 +62,11 @@ async def run_with_visible_steps(question: str, debug: bool = False) -> str:
 # --------------------------------------------------------------
 # Step 3: Run it
 # --------------------------------------------------------------
-
 if __name__ == "__main__":
     answer = asyncio.run(
         run_with_visible_steps(
             "Why does our nightly deploy job run at 03:47 UTC specifically?",
-            debug=False,
+            debug=True,
         )
     )
     print("A:", answer)

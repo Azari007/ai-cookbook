@@ -22,11 +22,11 @@ print("\n1. Start from the notes directory:")
 print(NOTES_DIR)
 
 print("\n2. Find markdown files:")
-paths = sorted(NOTES_DIR.glob("*.md"))
+paths = sorted(NOTES_DIR.glob("*.md")) #glob find files with a particular pattern in this case -md
 print(paths[:3])
 
 print("\n3. Return paths relative to notes/:")
-relative_paths = [str(path.relative_to(NOTES_DIR)) for path in paths]
+relative_paths = [str(path.relative_to(NOTES_DIR)) for path in paths] # relative strip parent path and returns just the relative path
 print(relative_paths[:3])
 
 
@@ -40,32 +40,30 @@ print(list_files())
 
 
 # --------------------------------------------------------------
-# Step 2: grep
+# Step 2: grep - search for a pattern in a file through a custom filter
 # --------------------------------------------------------------
-
-
 print("\n1. Compile a case-insensitive regex:")
 pattern = "connection pool"
-rx = re.compile(pattern, re.IGNORECASE)
+rx = re.compile(pattern, re.IGNORECASE) # compile a case-insensitive regex
 print(rx)
 
 r = rx.search("This strings contains connection pool")
 if r:
     print("Found a match!")
-r = rx.search("This strings does not contain our regex pattern")
+r = rx.search("This strings does not contain our regex pattern %tion pool&")
 if not r:
     print("No match found!")
 
 
 print("\n2. Search one file line by line:")
 file = NOTES_DIR / "02-billing-runbook.md"
-text = file.read_text()
-lines = text.splitlines()
+text = file.read_text() # read the text of the file
+lines = text.splitlines() # split lines into a list
 one_file_hits = []
 
-for i, line in enumerate(lines, start=1):
+for i, line in enumerate(lines, start=1): # enumerate to get the index of the line
     if rx.search(line):
-        rel = file.relative_to(NOTES_DIR)
+        rel = file.relative_to(NOTES_DIR) # relative to the notes directory
         one_file_hits.append(f"{rel}:{i}: {line.strip()}")
 
 print(one_file_hits)
@@ -95,8 +93,6 @@ print(grep("connection pool"))
 # --------------------------------------------------------------
 # Step 3: read_file
 # --------------------------------------------------------------
-
-
 print("\n1. Resolve the requested path:")
 requested = "04-architecture-decisions.md"
 target = (NOTES_DIR / requested).resolve()

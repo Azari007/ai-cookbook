@@ -10,13 +10,16 @@ from pydantic_ai import Agent
 import nest_asyncio
 
 from utils.tools import grep, list_files, read_file
+import os
+from dotenv import load_dotenv
 
 nest_asyncio.apply()
+
+load_dotenv()
 
 # --------------------------------------------------------------
 # Step 1: Define the agent
 # --------------------------------------------------------------
-
 agent = Agent(
     "openai:gpt-5.5",
     tools=[list_files, grep, read_file],
@@ -30,7 +33,6 @@ agent = Agent(
 # --------------------------------------------------------------
 # Step 2: Ask a needle-in-haystack question
 # --------------------------------------------------------------
-
 if __name__ == "__main__":
     question = "Why does our nightly deploy job run at 03:47 UTC specifically?"
 

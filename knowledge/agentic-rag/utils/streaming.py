@@ -15,5 +15,5 @@ def format_tool_result(
     event: FunctionToolResultEvent,
     tool_names: dict[str, str],
 ) -> str:
-    tool_name = tool_names.get(event.tool_call_id, event.result.tool_name)
-    return f"   <- {tool_name}: {preview(event.result.content)}"
+    tool_name = tool_names.get(event.tool_call_id, event.part.tool_name)
+    return f"   <- {tool_name}: {preview(event.part.content)}"

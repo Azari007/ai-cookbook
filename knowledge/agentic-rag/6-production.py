@@ -17,8 +17,10 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, UsageLimits
 import nest_asyncio
+from dotenv import load_dotenv
 
 nest_asyncio.apply()
+load_dotenv()
 
 NOTES_DIR = (Path(__file__).parent / "notes").resolve()
 GREP_TIMEOUT_SECONDS = 30
@@ -31,8 +33,6 @@ logger = logging.getLogger(__name__)
 # --------------------------------------------------------------
 # Step 1: Environment helpers
 # --------------------------------------------------------------
-
-
 def _ripgrep_install_hint() -> str:
     """Return the most relevant ripgrep install command for this OS."""
     system = platform.system()
@@ -48,8 +48,6 @@ def _ripgrep_install_hint() -> str:
 # --------------------------------------------------------------
 # Step 2: Path validation helper
 # --------------------------------------------------------------
-
-
 def _safe_path(path: str) -> Path | None:
     """Resolve a user-supplied path against NOTES_DIR."""
     target = (NOTES_DIR / path).resolve()
@@ -61,8 +59,6 @@ def _safe_path(path: str) -> Path | None:
 # --------------------------------------------------------------
 # Step 3: grep with ripgrep
 # --------------------------------------------------------------
-
-
 def grep(pattern: str, max_results: int = 30, context: int = 0) -> str:
     """Search markdown notes with ripgrep and return matching `file:line:text` lines.
 
@@ -87,7 +83,7 @@ def grep(pattern: str, max_results: int = 30, context: int = 0) -> str:
         "--no-heading",
         "--ignore-case",
         "--no-config",
-        "--sortr=modified",
+        "--sortr=modified", # puts recently edited files first
         "--max-count",
         str(max_results),
         "--glob",
@@ -128,8 +124,6 @@ def grep(pattern: str, max_results: int = 30, context: int = 0) -> str:
 # --------------------------------------------------------------
 # Step 4: list files safely
 # --------------------------------------------------------------
-
-
 def list_files(pattern: str = "*.md") -> str:
     """List files in the notes directory using a glob pattern."""
     logger.info("list_files(pattern=%r)", pattern)
@@ -140,7 +134,7 @@ def list_files(pattern: str = "*.md") -> str:
     try:
         paths = NOTES_DIR.glob(pattern)
     except (NotImplementedError, ValueError) as e:
-        return f"Error: invalid glob pattern {pattern!r}: {e}"
+        return f"Error: invalid glob pattern {pattern!r}: {e}" # returned and error not raised so that it can be handled by the agent
 
     matches = sorted(
         str(path.relative_to(NOTES_DIR))
@@ -155,8 +149,6 @@ def list_files(pattern: str = "*.md") -> str:
 # --------------------------------------------------------------
 # Step 5: read bounded file ranges
 # --------------------------------------------------------------
-
-
 def read_file(path: str, offset: int = 1, limit: int = READ_MAX_LINES) -> str:
     """Read a bounded line range from a file relative to the notes root."""
     logger.info("read_file(path=%r, offset=%d, limit=%d)", path, offset, limit)
@@ -190,8 +182,6 @@ def read_file(path: str, offset: int = 1, limit: int = READ_MAX_LINES) -> str:
 # --------------------------------------------------------------
 # Step 6: Structured answer models
 # --------------------------------------------------------------
-
-
 class Citation(BaseModel):
     """One source backing a claim in the answer."""
 
@@ -213,11 +203,9 @@ class SearchAnswer(BaseModel):
 # --------------------------------------------------------------
 # Step 7: Production agent
 # --------------------------------------------------------------
-
-
 agent = Agent(
-    # "openai:gpt-5.5",
-    "openai:gpt-4.1-nano",  # faster
+    "openai:gpt-5.5",
+    #"openai:gpt-4.1-nano",  # faster
     tools=[list_files, grep, read_file],
     output_type=SearchAnswer,
     instructions=(
@@ -232,28 +220,3 @@ agent = Agent(
 # --------------------------------------------------------------
 
 
-if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
-    )
-
-    start = time.perf_counter()
-    result = agent.run_sync(
-        "Why does our nightly deploy job run at 03:47 UTC specifically?",
-        usage_limits=UsageLimits(request_limit=AGENT_REQUEST_LIMIT),
-    )
-    elapsed = time.perf_counter() - start
-
-    print("\nAgent:", result.output.answer)
-    print("\nCitations:")
-    for citation in result.output.citations:
-        print(f"  - {citation.file}")
-        for line in citation.quote.splitlines():
-            print(f"      {line}")
-
-    usage = result.usage()
-    print(
-        f"\nUsage: {usage.requests} requests, {usage.tool_calls} tool calls, "
-        f"{usage.input_tokens} input + {usage.output_tokens} output tokens, "
-        f"{elapsed:.1f}s"
-    )

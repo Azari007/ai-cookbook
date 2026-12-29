@@ -8,16 +8,16 @@ More info: https://ai.pydantic.dev/output/
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 import nest_asyncio
+from dotenv import load_dotenv
 
 from utils.tools import grep, list_files, read_file
 
 nest_asyncio.apply()
+load_dotenv()
 
 # --------------------------------------------------------------
 # Step 1: Define the answer schema
 # --------------------------------------------------------------
-
-
 class Citation(BaseModel):
     """One source backing a claim in the answer."""
 
@@ -42,7 +42,6 @@ class SearchAnswer(BaseModel):
 # --------------------------------------------------------------
 # Step 2: Wire output_type into the agent
 # --------------------------------------------------------------
-
 agent = Agent(
     "openai:gpt-5.5",
     tools=[list_files, grep, read_file],
@@ -57,7 +56,6 @@ agent = Agent(
 # --------------------------------------------------------------
 # Step 3: Run it and pretty-print the structured result
 # --------------------------------------------------------------
-
 if __name__ == "__main__":
     result = agent.run_sync(
         "Why does our nightly deploy job run at 03:47 UTC specifically?"
